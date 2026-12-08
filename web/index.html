@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>变长采样段 · 计量浏览窗</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="34" height="34">
+          <polyline points="2,22 7,22 10,10 14,26 18,14 22,20 25,12 30,20"
+                    fill="none" stroke="#38bdf8" stroke-width="2.2"
+                    stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>变长采样段 · 计量浏览窗</h1>
+        <p>分块送入试带 · 整带清单逐段核对 · 展开已完成段曲线 · 跟踪未收全段进度</p>
+      </div>
+    </div>
+    <div id="statusPill" class="pill pill-idle">会话未建立</div>
+  </header>
+
+  <section class="control-card" aria-label="送带控制">
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label for="tapeSelect">内置试带</label>
+        <select id="tapeSelect" class="select"></select>
+        <button id="uploadBtn" class="btn btn-ghost" type="button">上传本地试带…</button>
+        <input type="file" id="fileInput" accept=".tape,.stape" hidden>
+      </div>
+      <div class="ctrl-group">
+        <label for="chunkSelect">分块字节</label>
+        <select id="chunkSelect" class="select select-mono">
+          <option value="1">1 B · 逐字节边界</option>
+          <option value="16">16 B</option>
+          <option value="256">256 B</option>
+          <option value="1024" selected>1 KiB</option>
+          <option value="4096">4 KiB</option>
+          <option value="65536">64 KiB</option>
+          <option value="1048576">1 MiB</option>
+        </select>
+        <button id="stepBtn" class="btn btn-primary" type="button">送入一块</button>
+        <button id="runBtn" class="btn btn-accent" type="button">▶ 连续送入</button>
+        <button id="resetBtn" class="btn btn-ghost" type="button">↺ 复位</button>
+      </div>
+    </div>
+    <div id="modeHint" class="mode-hint"></div>
+  </section>
+
+  <section class="stats" aria-label="计量指标">
+    <div class="stat">
+      <span class="stat-label">整带清单段数</span>
+      <span class="stat-value" id="statManifest">–</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">已登记完成</span>
+      <span class="stat-value" id="statDone">–</span>
+    </div>
+    <div class="stat stat-next">
+      <span class="stat-label">下一段编号（对清单）</span>
+      <span class="stat-value" id="statNext">–</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">已送入字节</span>
+      <span class="stat-value stat-mono" id="statBytes">–</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">清单核对</span>
+      <span class="stat-value stat-small" id="statAlign">等待清单</span>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section class="card list-card" aria-label="整带段清单">
+      <div class="card-head">
+        <h2>整带段清单</h2>
+        <span class="card-sub" id="listSub">每段的点数与段号与整带清单逐项核对</span>
+      </div>
+      <div class="table-wrap">
+        <table id="segTable">
+          <thead>
+            <tr>
+              <th class="col-id">段号</th>
+              <th class="col-num">点数</th>
+              <th class="col-fmt">格式</th>
+              <th class="col-progress">接收进度</th>
+              <th class="col-state">状态</th>
+              <th class="col-curve">曲线</th>
+            </tr>
+          </thead>
+          <tbody id="segBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="right-col">
+      <section class="card curve-card" aria-label="曲线浏览">
+        <div class="card-head">
+          <h2 id="curveTitle">曲线浏览</h2>
+          <div class="curve-tools">
+            <span id="curveMeta" class="card-sub"></span>
+            <button id="redrawBtn" class="btn btn-mini" type="button">重绘</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="curveCanvas"></canvas>
+          <div id="curveEmpty" class="canvas-empty">
+            在左侧清单中点击「展开」查看已完成段的曲线；<br>
+            点击「接收中」的段可查看未收全段的实时前缀曲线。
+          </div>
+        </div>
+      </section>
+
+      <section class="card log-card" aria-label="接收事件">
+        <div class="card-head">
+          <h2>接收事件流</h2>
+          <button id="clearLogBtn" class="btn btn-mini" type="button">清空显示</button>
+        </div>
+        <div id="logBox" class="log-box" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    STAPETP1 · 任意字节边界停/续 · 段号 / 点数 / 偏移对齐整带清单 ·
+    大段未收全不登记完成 · 纯 Python 标准库 + 原生 Canvas
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

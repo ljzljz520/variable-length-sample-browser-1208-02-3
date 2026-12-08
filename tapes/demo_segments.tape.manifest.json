@@ -1,0 +1,49 @@
+{
+  "format": "stape-manifest",
+  "version": 1,
+  "tape": "demo_segments.tape",
+  "tape_len": 33518,
+  "manifest_count": 4,
+  "segments": [
+    {
+      "seg_id": 1,
+      "points": 0,
+      "sample_format": 0,
+      "flags": 0,
+      "payload_len": 0,
+      "crc32": 0,
+      "frame_offset": 144,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 2,
+      "points": 127,
+      "sample_format": 0,
+      "flags": 0,
+      "payload_len": 254,
+      "crc32": 2581152152,
+      "frame_offset": 168,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 3,
+      "points": 128,
+      "sample_format": 0,
+      "flags": 0,
+      "payload_len": 256,
+      "crc32": 453908728,
+      "frame_offset": 446,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 4,
+      "points": 16384,
+      "sample_format": 0,
+      "flags": 0,
+      "payload_len": 32768,
+      "crc32": 1783459791,
+      "frame_offset": 726,
+      "format_name": "int16"
+    }
+  ]
+}
