@@ -113,26 +113,27 @@ def pattern_payload(seg_index: int, points: int,
     return _i16_to_bytes(values)
 
 
-def plan_size(plan: list[tuple[int, int, PayloadFn]]) -> int:
+def plan_size(plan: list[tuple]) -> int:
     return (
         HEADER_SIZE
         + MANIFEST_ENTRY_SIZE * len(plan)
         + sum(
             FRAME_HEADER_SIZE
-            + points * SAMPLE_ITEMSIZE[fmt]
+            + item[0] * SAMPLE_ITEMSIZE[item[1]]
             + FRAME_TRAILER_SIZE
-            for points, fmt, _fn in plan
+            for item in plan
         )
     )
 
 
 def write_tape(
     path: str | Path,
-    plan: list[tuple[int, int, PayloadFn]],
+    plan: list[tuple],
     *,
     sidecar: bool = True,
+    sidecar_extra: dict | None = None,
 ) -> tuple[Path, int, list[SegmentSpec]]:
-    """按计划写带。计划项为 ``(点数, 采样格式, 载荷生成函数)``。
+    """按计划写带。计划项为 ``(点数, 采样格式, 载荷生成函数[, 标志位])``。
 
     两次调用载荷函数：第一遍算 CRC 与布局，第二遍落盘（生成是确定性的）。
     """
@@ -141,7 +142,9 @@ def write_tape(
 
     specs: list[SegmentSpec] = []
     offset = HEADER_SIZE + MANIFEST_ENTRY_SIZE * len(plan)
-    for i, (points, fmt, _fn) in enumerate(plan):
+    for i, item in enumerate(plan):
+        points, fmt, _fn = item[0], item[1], item[2]
+        flags = int(item[3]) if len(item) > 3 else 0
         seg_id = i + 1
         payload = _fn(seg_id, points)
         payload_len = len(payload)
@@ -155,7 +158,7 @@ def write_tape(
             seg_id=seg_id,
             points=points,
             sample_format=fmt,
-            flags=0,
+            flags=flags,
             payload_len=payload_len,
             crc32=crc32(payload),
             frame_offset=offset,
@@ -173,7 +176,8 @@ def write_tape(
     with path.open("wb") as fh:
         fh.write(header)
         fh.write(manifest_blob)
-        for i, (points, fmt, fn) in enumerate(plan):
+        for i, item in enumerate(plan):
+            points, fmt, fn = item[0], item[1], item[2]
             spec = specs[i]
             payload = fn(spec.seg_id, points)
             frame_header = FRAME_HEADER_STRUCT.pack(
@@ -187,7 +191,7 @@ def write_tape(
 
     if sidecar:
         header_obj = unpack_header(header)
-        write_sidecar(path, header_obj, specs)
+        write_sidecar(path, header_obj, specs, extra=sidecar_extra)
 
     return path, tape_len, specs
 

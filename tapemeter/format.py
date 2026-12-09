@@ -184,7 +184,8 @@ def manifest_from_sidecar(doc: dict[str, Any]) -> list[SegmentSpec]:
 
 
 def write_sidecar(tape_path: str | Path, header: TapeHeader,
-                  specs: list[SegmentSpec]) -> Path:
+                  specs: list[SegmentSpec], *,
+                  extra: dict[str, Any] | None = None) -> Path:
     path = Path(tape_path)
     doc = {
         "format": "stape-manifest",
@@ -194,6 +195,8 @@ def write_sidecar(tape_path: str | Path, header: TapeHeader,
         "manifest_count": len(specs),
         "segments": [spec.to_dict() for spec in specs],
     }
+    if extra:
+        doc.update(extra)
     out = sidecar_path(path)
     out.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
     return out

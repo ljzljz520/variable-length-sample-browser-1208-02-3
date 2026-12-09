@@ -1,0 +1,208 @@
+{
+  "format": "stape-manifest",
+  "version": 1,
+  "tape": "custody_reel_b.tape",
+  "tape_len": 2040,
+  "manifest_count": 10,
+  "segments": [
+    {
+      "seg_id": 1,
+      "points": 64,
+      "sample_format": 0,
+      "flags": 5098,
+      "payload_len": 128,
+      "crc32": 1415863675,
+      "frame_offset": 312,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 2,
+      "points": 80,
+      "sample_format": 0,
+      "flags": 5100,
+      "payload_len": 160,
+      "crc32": 2459203089,
+      "frame_offset": 464,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 3,
+      "points": 96,
+      "sample_format": 0,
+      "flags": 5102,
+      "payload_len": 192,
+      "crc32": 3470012048,
+      "frame_offset": 648,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 4,
+      "points": 56,
+      "sample_format": 0,
+      "flags": 5104,
+      "payload_len": 112,
+      "crc32": 2634128110,
+      "frame_offset": 864,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 5,
+      "points": 72,
+      "sample_format": 0,
+      "flags": 5106,
+      "payload_len": 144,
+      "crc32": 836297379,
+      "frame_offset": 1000,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 6,
+      "points": 88,
+      "sample_format": 0,
+      "flags": 9194,
+      "payload_len": 176,
+      "crc32": 4215665549,
+      "frame_offset": 1168,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 7,
+      "points": 48,
+      "sample_format": 0,
+      "flags": 9196,
+      "payload_len": 96,
+      "crc32": 3154635826,
+      "frame_offset": 1368,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 8,
+      "points": 64,
+      "sample_format": 0,
+      "flags": 9198,
+      "payload_len": 128,
+      "crc32": 2227054341,
+      "frame_offset": 1488,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 9,
+      "points": 80,
+      "sample_format": 0,
+      "flags": 9200,
+      "payload_len": 160,
+      "crc32": 695121950,
+      "frame_offset": 1640,
+      "format_name": "int16"
+    },
+    {
+      "seg_id": 10,
+      "points": 96,
+      "sample_format": 0,
+      "flags": 13298,
+      "payload_len": 192,
+      "crc32": 659434674,
+      "frame_offset": 1824,
+      "format_name": "int16"
+    }
+  ],
+  "custody": {
+    "version": 1,
+    "tape_uid": "reel-B-0713",
+    "tape_no": "R-2019-017",
+    "station": "B1 电子秤",
+    "slip_no": "C-2026-1208-07",
+    "transactions": [
+      {
+        "seg_id": 1,
+        "global_id": 2,
+        "action": "borrow",
+        "weight_id": 1002,
+        "usage": 500,
+        "party_from": "计量室",
+        "party_to": "乙班"
+      },
+      {
+        "seg_id": 2,
+        "global_id": 4,
+        "action": "borrow",
+        "weight_id": 1004,
+        "usage": 250,
+        "party_from": "计量室",
+        "party_to": "乙班"
+      },
+      {
+        "seg_id": 3,
+        "global_id": 6,
+        "action": "borrow",
+        "weight_id": 1006,
+        "usage": 1500,
+        "party_from": "计量室",
+        "party_to": "乙班"
+      },
+      {
+        "seg_id": 4,
+        "global_id": 8,
+        "action": "borrow",
+        "weight_id": 1008,
+        "usage": 800,
+        "party_from": "计量室",
+        "party_to": "乙班"
+      },
+      {
+        "seg_id": 5,
+        "global_id": 10,
+        "action": "borrow",
+        "weight_id": 1010,
+        "usage": 600,
+        "party_from": "计量室",
+        "party_to": "乙班"
+      },
+      {
+        "seg_id": 6,
+        "global_id": 12,
+        "action": "return",
+        "weight_id": 1002,
+        "usage": 500,
+        "party_from": "乙班",
+        "party_to": "计量室"
+      },
+      {
+        "seg_id": 7,
+        "global_id": 14,
+        "action": "return",
+        "weight_id": 1004,
+        "usage": 250,
+        "party_from": "乙班",
+        "party_to": "计量室"
+      },
+      {
+        "seg_id": 8,
+        "global_id": 16,
+        "action": "return",
+        "weight_id": 1006,
+        "usage": 1500,
+        "party_from": "乙班",
+        "party_to": "计量室"
+      },
+      {
+        "seg_id": 9,
+        "global_id": 18,
+        "action": "return",
+        "weight_id": 1008,
+        "usage": 800,
+        "party_from": "乙班",
+        "party_to": "计量室"
+      },
+      {
+        "seg_id": 10,
+        "global_id": 20,
+        "action": "revoke",
+        "weight_id": 1010,
+        "usage": 600,
+        "party_from": "计量室",
+        "party_to": "乙班"
+      }
+    ]
+  }
+}

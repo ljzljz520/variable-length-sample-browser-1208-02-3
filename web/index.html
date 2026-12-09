@@ -125,6 +125,56 @@
     </div>
   </main>
 
+  <section class="card custody-card" aria-label="检定砝码交接">
+    <div class="card-head">
+      <h2>检定砝码交接 · 借出 / 归还 / 撤销</h2>
+      <div class="curve-tools">
+        <span id="custodyMeta" class="card-sub">两盘称重记录共用旧盘号，按盘身份分别归属</span>
+        <button id="custodyReplayBtn" class="btn btn-accent" type="button">⟳ 逐字节交错回放</button>
+        <button id="custodyHalvesBtn" class="btn" type="button">后半段错时到达</button>
+      </div>
+    </div>
+    <div class="custody-body">
+      <div class="custody-tapes" id="custodyTapes"></div>
+      <div class="custody-side">
+        <div class="custody-stats" id="custodyStats"></div>
+        <div class="custody-claim" id="custodyClaim"></div>
+      </div>
+    </div>
+    <div class="card-head custody-subhead">
+      <h2>交接凭证</h2>
+      <span id="custodySlip" class="card-sub"></span>
+    </div>
+    <div class="table-wrap custody-vouchers">
+      <table id="voucherTable">
+        <thead>
+          <tr>
+            <th class="col-vid">凭证</th>
+            <th class="col-num">砝码</th>
+            <th class="col-act">动作</th>
+            <th class="col-num">用量(g)</th>
+            <th class="col-parties">交接双方</th>
+            <th class="col-tape">盘身份 / 段号</th>
+            <th class="col-stamp">归还印</th>
+            <th class="col-act">点回 / 核实</th>
+          </tr>
+        </thead>
+        <tbody id="voucherBody"></tbody>
+      </table>
+    </div>
+    <div id="custodyCurve" class="custody-curve hidden">
+      <div class="card-head">
+        <h2 id="custodyCurveTitle">凭证点回</h2>
+        <span id="custodyCurveMeta" class="card-sub"></span>
+        <button id="custodyCurveClose" class="btn btn-mini" type="button">关闭</button>
+      </div>
+      <div class="canvas-wrap" id="custodyCanvasWrap">
+        <canvas id="custodyCanvas"></canvas>
+        <div id="custodyCurveEmpty" class="canvas-empty hidden"></div>
+      </div>
+    </div>
+  </section>
+
   <footer class="foot">
     STAPETP1 · 任意字节边界停/续 · 段号 / 点数 / 偏移对齐整带清单 ·
     大段未收全不登记完成 · 纯 Python 标准库 + 原生 Canvas

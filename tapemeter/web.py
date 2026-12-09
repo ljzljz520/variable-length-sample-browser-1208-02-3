@@ -17,6 +17,7 @@ import json
 import os
 import re
 import secrets
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -24,8 +25,15 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .curves import decimate_pairs, decode_samples, payload_complete_prefix
+from .custody import (
+    CustodyService,
+    build_custody_tapes,
+    load_custody_directory,
+    usage_from_payload,
+)
 from .format import (
     TAPE_SUFFIXES,
+    TapeError,
     load_sidecar,
     manifest_from_sidecar,
     read_manifest,
@@ -155,7 +163,9 @@ class SessionManager:
         return tapes
 
 
-def create_handler(manager: SessionManager, web_dir: Path):
+def create_handler(manager: SessionManager, web_dir: Path,
+                   custody: CustodyService | None = None):
+    custody = custody or CustodyService(manager.tape_dir)
     class TapemeterHandler(BaseHTTPRequestHandler):
         server_version = "Tapemeter/1.0"
 
@@ -257,11 +267,18 @@ def create_handler(manager: SessionManager, web_dir: Path):
                 self.send_json({"tapes": manager.list_tapes()})
                 return
 
+            if path == "/api/custody":
+                self.send_json(self._custody_catalog())
+                return
+
             if path.startswith("/tapes/"):
                 self._serve_tape_file(path[len("/tapes/"):])
                 return
 
             parts = path.strip("/").split("/")
+            if parts[:2] == ["api", "custody"] and len(parts) >= 3:
+                self._custody_get(parts[2:], query)
+                return
             if len(parts) == 3 and parts[0] == "api" and parts[1] == "sessions":
                 sid = parts[2]
                 session = self._session_or_404(sid)
@@ -366,10 +383,16 @@ def create_handler(manager: SessionManager, web_dir: Path):
             parsed = urlparse(self.path)
             path = parsed.path
             try:
+                if path == "/api/custody/sessions":
+                    self._custody_create()
+                    return
+                parts = path.strip("/").split("/")
+                if parts[:2] == ["api", "custody"]:
+                    self._custody_post(parts[2:])
+                    return
                 if path == "/api/sessions":
                     self._create_session()
                     return
-                parts = path.strip("/").split("/")
                 if len(parts) == 4 and parts[0] == "api" and parts[1] == "sessions":
                     sid, action = parts[2], parts[3]
                     session = self._session_or_404(sid)
@@ -395,6 +418,13 @@ def create_handler(manager: SessionManager, web_dir: Path):
         def do_DELETE(self) -> None:  # noqa: N802
             path = urlparse(self.path).path
             parts = path.strip("/").split("/")
+            if len(parts) == 4 and parts[0] == "api" and parts[1] == "custody" \
+                    and parts[2] == "sessions":
+                if custody.delete(parts[3]):
+                    self.send_json({"ok": True})
+                else:
+                    self.send_error_json(404, "交接会话不存在")
+                return
             if len(parts) == 3 and parts[0] == "api" and parts[1] == "sessions":
                 if manager.delete(parts[2]):
                     self.send_json({"ok": True})
@@ -402,6 +432,187 @@ def create_handler(manager: SessionManager, web_dir: Path):
                     self.send_error_json(404, "会话不存在")
                 return
             self.send_error_json(404, f"未知路径: {path}")
+
+        # ------------------------------------------------------------ custody
+
+        def _custody_catalog(self) -> dict:
+            descriptors, slip = load_custody_directory(manager.tape_dir)
+            return {
+                "tape_dir": str(manager.tape_dir),
+                "tapes": descriptors,
+                "slip": slip,
+                "latency_limit_ms": 180,
+            }
+
+        def _custody_get(self, rest: list[str], query: dict) -> None:
+            # /api/custody/sessions/<sid>[/<voucher_id>]
+            if len(rest) == 2 and rest[0] == "sessions":
+                party = query.get("party", [None])[0]
+                try:
+                    state = custody.state(rest[1], party=party)
+                except KeyError as exc:
+                    self.send_error_json(404, str(exc.args[0]))
+                    return
+                self.send_json(state)
+                return
+            if len(rest) == 3 and rest[0] == "sessions":
+                try:
+                    payload = custody.verify(rest[1], rest[2])
+                except KeyError as exc:
+                    self.send_error_json(404, str(exc.args[0]))
+                    return
+                self.send_json(payload)
+                return
+            if len(rest) == 4 and rest[0] == "sessions" and rest[3] == "curve":
+                self._custody_curve(rest[1], rest[2], query)
+                return
+            self.send_error_json(404, "未知交接接口")
+
+        def _custody_curve(self, sid: str, voucher_id: str, query: dict) -> None:
+            ledger = custody.get(sid)
+            if ledger is None:
+                self.send_error_json(404, f"交接会话不存在: {sid}")
+                return
+            voucher = ledger.vouchers.get(voucher_id)
+            if voucher is None:
+                self.send_error_json(404, f"凭证不存在: {voucher_id}")
+                return
+            try:
+                limit = min(int(query.get("limit", ["2400"])[0]), MAX_CURVE_LIMIT)
+            except ValueError:
+                limit = 2400
+            tape = ledger.tapes[voucher.tape_uid]
+            spec = next(
+                s for s in tape.receiver.manifest if s.seg_id == voucher.seg_id
+            )
+            try:
+                payload = tape.receiver.get_completed_payload(voucher.seg_id)
+            except KeyError:
+                self.send_error_json(409, f"段 #{voucher.seg_id} 尚未登记完成")
+                return
+            values = decode_samples(payload, spec.sample_format)
+            settled = usage_from_payload(payload, spec.sample_format)
+            self.send_json({
+                "voucher_id": voucher_id,
+                "tape_uid": voucher.tape_uid,
+                "seg_id": voucher.seg_id,
+                "action": voucher.action,
+                "action_label": voucher.action_label,
+                "weight_id": voucher.weight_id,
+                "weight_code": voucher.weight_code,
+                "usage": voucher.usage,
+                "settled_usage": settled,
+                "points": spec.points,
+                "frame_offset": spec.frame_offset,
+                "crc32": spec.crc32,
+                "decimated": len(values) > limit,
+                "curve": decimate_pairs(values, limit=limit),
+            })
+
+        def _custody_create(self) -> None:
+            body = self.read_json_body()
+            generate = bool(body.get("generate"))
+            if generate:
+                stage_dir = tempfile.mkdtemp(prefix="tapemeter-custody-")
+                build_custody_tapes(stage_dir)
+                descriptors, slip = load_custody_directory(stage_dir)
+            else:
+                descriptors, slip = load_custody_directory(manager.tape_dir)
+            if not descriptors:
+                self.send_error_json(
+                    404, "未找到带 custody 元数据的称重记录；可请求 generate 现场生成"
+                )
+                return
+            sid = custody.create(descriptors, slip)
+            self.send_json({
+                "sid": sid,
+                "tapes": descriptors,
+                "slip": slip,
+                "state": custody.state(sid),
+            })
+
+        def _custody_post(self, rest: list[str]) -> None:
+            if not rest or rest[0] != "sessions":
+                self.send_error_json(404, "未知交接接口")
+                return
+            if len(rest) == 3 and rest[1] != "" and rest[2] == "replay":
+                self._custody_replay(rest[1])
+                return
+            if len(rest) == 3 and rest[2] == "feed":
+                self._custody_feed(rest[1])
+                return
+            if len(rest) == 3 and rest[2] == "claim":
+                self._custody_claim(rest[1])
+                return
+            if len(rest) == 3 and rest[2] == "reduce":
+                try:
+                    self.send_json(custody.reduce_session(rest[1]))
+                except KeyError as exc:
+                    self.send_error_json(404, str(exc.args[0]))
+                return
+            self.send_error_json(404, "未知交接动作")
+
+        def _custody_replay(self, sid: str) -> None:
+            body = self.read_json_body()
+            try:
+                result = custody.replay(
+                    sid,
+                    mode=body.get("mode", "bytes"),
+                    split=float(body.get("split", 0.5)),
+                    step_bytes=int(body.get("step_bytes", 1)),
+                    pace=body.get("pace", "interleave"),
+                )
+            except KeyError as exc:
+                self.send_error_json(404, str(exc.args[0]))
+                return
+            self.send_json({
+                "replay": result,
+                "state": custody.state(sid),
+            })
+
+        def _custody_feed(self, sid: str) -> None:
+            body = self.read_json_body()
+            uid = body.get("tape_uid")
+            ledger = custody.get(sid)
+            if ledger is None:
+                self.send_error_json(404, f"交接会话不存在: {sid}")
+                return
+            source = ledger.tapes.get(uid)
+            if source is None:
+                self.send_error_json(404, f"盘身份未登记: {uid}")
+                return
+            if body.get("data_b64") is not None:
+                import base64
+                chunk = base64.b64decode(body["data_b64"])
+            else:
+                if source.path is None:
+                    self.send_error_json(404, f"盘没有源文件: {uid}")
+                    return
+                index = max(0, int(body.get("offset", 0)))
+                length = min(int(body.get("length", 1)), MAX_CHUNK)
+                with source.path.open("rb") as fh:
+                    fh.seek(index)
+                    chunk = fh.read(length)
+            try:
+                ledger.feed(uid, chunk)
+            except (TapeError, ValueError, KeyError) as exc:
+                self.send_error_json(409, str(exc))
+                return
+            self.send_json({"state": custody.state(sid)})
+
+        def _custody_claim(self, sid: str) -> None:
+            body = self.read_json_body()
+            party = body.get("party")
+            if not party:
+                self.send_error_json(400, "缺少领取方 party")
+                return
+            try:
+                payload = custody.claim(sid, party,
+                                        tape_uid=body.get("tape_uid"))
+            except KeyError as exc:
+                self.send_error_json(404, str(exc.args[0]))
+                return
+            self.send_json(payload)
 
         def _create_session(self) -> None:
             body = self.read_json_body()
@@ -513,10 +724,12 @@ def create_server(
     tape_dir = Path(tape_dir) if tape_dir else DEFAULT_TAPES_DIR
     web_dir = Path(web_dir) if web_dir else DEFAULT_WEB_DIR
     manager = SessionManager(tape_dir)
-    handler = create_handler(manager, web_dir)
+    custody_service = CustodyService(tape_dir)
+    handler = create_handler(manager, web_dir, custody_service)
 
     httpd = ThreadingHTTPServer((host, port), handler)
     httpd.tapemeter_manager = manager  # type: ignore[attr-defined]
+    httpd.tapemeter_custody = custody_service  # type: ignore[attr-defined]
     httpd.tapemeter_web_dir = web_dir  # type: ignore[attr-defined]
     httpd.tapemeter_tape_dir = tape_dir  # type: ignore[attr-defined]
 

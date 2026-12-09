@@ -1,0 +1,339 @@
+{
+  "format": "custody-scale-slip",
+  "version": 1,
+  "station": "B1 电子秤",
+  "slip_no": "C-2026-1208-07",
+  "tape_no": "R-2019-017",
+  "handovers": 20,
+  "borrow_count": 10,
+  "return_count": 8,
+  "revoke_count": 2,
+  "borrowed_usage": 7100,
+  "returned_usage": 5300,
+  "revoked_usage": 1800,
+  "net_outstanding_usage": 0,
+  "by_weight": [
+    {
+      "weight_id": 1001,
+      "weight_code": "W-1001",
+      "borrowed": 200,
+      "returned": 200,
+      "revoked": 0,
+      "outstanding": 0
+    },
+    {
+      "weight_id": 1002,
+      "weight_code": "W-1002",
+      "borrowed": 500,
+      "returned": 500,
+      "revoked": 0,
+      "outstanding": 0
+    },
+    {
+      "weight_id": 1003,
+      "weight_code": "W-1003",
+      "borrowed": 1000,
+      "returned": 1000,
+      "revoked": 0,
+      "outstanding": 0
+    },
+    {
+      "weight_id": 1004,
+      "weight_code": "W-1004",
+      "borrowed": 250,
+      "returned": 250,
+      "revoked": 0,
+      "outstanding": 0
+    },
+    {
+      "weight_id": 1005,
+      "weight_code": "W-1005",
+      "borrowed": 750,
+      "returned": 750,
+      "revoked": 0,
+      "outstanding": 0
+    },
+    {
+      "weight_id": 1006,
+      "weight_code": "W-1006",
+      "borrowed": 1500,
+      "returned": 1500,
+      "revoked": 0,
+      "outstanding": 0
+    },
+    {
+      "weight_id": 1007,
+      "weight_code": "W-1007",
+      "borrowed": 300,
+      "returned": 300,
+      "revoked": 0,
+      "outstanding": 0
+    },
+    {
+      "weight_id": 1008,
+      "weight_code": "W-1008",
+      "borrowed": 800,
+      "returned": 800,
+      "revoked": 0,
+      "outstanding": 0
+    },
+    {
+      "weight_id": 1009,
+      "weight_code": "W-1009",
+      "borrowed": 1200,
+      "returned": 0,
+      "revoked": 1200,
+      "outstanding": 0
+    },
+    {
+      "weight_id": 1010,
+      "weight_code": "W-1010",
+      "borrowed": 600,
+      "returned": 0,
+      "revoked": 600,
+      "outstanding": 0
+    }
+  ],
+  "transactions": [
+    {
+      "global_id": 1,
+      "tape_uid": "reel-A-0713",
+      "seg_id": 1,
+      "action": "borrow",
+      "action_label": "借出",
+      "weight_id": 1001,
+      "weight_code": "W-1001",
+      "usage": 200,
+      "party_from": "计量室",
+      "party_to": "甲班"
+    },
+    {
+      "global_id": 2,
+      "tape_uid": "reel-B-0713",
+      "seg_id": 1,
+      "action": "borrow",
+      "action_label": "借出",
+      "weight_id": 1002,
+      "weight_code": "W-1002",
+      "usage": 500,
+      "party_from": "计量室",
+      "party_to": "乙班"
+    },
+    {
+      "global_id": 3,
+      "tape_uid": "reel-A-0713",
+      "seg_id": 2,
+      "action": "borrow",
+      "action_label": "借出",
+      "weight_id": 1003,
+      "weight_code": "W-1003",
+      "usage": 1000,
+      "party_from": "计量室",
+      "party_to": "甲班"
+    },
+    {
+      "global_id": 4,
+      "tape_uid": "reel-B-0713",
+      "seg_id": 2,
+      "action": "borrow",
+      "action_label": "借出",
+      "weight_id": 1004,
+      "weight_code": "W-1004",
+      "usage": 250,
+      "party_from": "计量室",
+      "party_to": "乙班"
+    },
+    {
+      "global_id": 5,
+      "tape_uid": "reel-A-0713",
+      "seg_id": 3,
+      "action": "borrow",
+      "action_label": "借出",
+      "weight_id": 1005,
+      "weight_code": "W-1005",
+      "usage": 750,
+      "party_from": "计量室",
+      "party_to": "甲班"
+    },
+    {
+      "global_id": 6,
+      "tape_uid": "reel-B-0713",
+      "seg_id": 3,
+      "action": "borrow",
+      "action_label": "借出",
+      "weight_id": 1006,
+      "weight_code": "W-1006",
+      "usage": 1500,
+      "party_from": "计量室",
+      "party_to": "乙班"
+    },
+    {
+      "global_id": 7,
+      "tape_uid": "reel-A-0713",
+      "seg_id": 4,
+      "action": "borrow",
+      "action_label": "借出",
+      "weight_id": 1007,
+      "weight_code": "W-1007",
+      "usage": 300,
+      "party_from": "计量室",
+      "party_to": "甲班"
+    },
+    {
+      "global_id": 8,
+      "tape_uid": "reel-B-0713",
+      "seg_id": 4,
+      "action": "borrow",
+      "action_label": "借出",
+      "weight_id": 1008,
+      "weight_code": "W-1008",
+      "usage": 800,
+      "party_from": "计量室",
+      "party_to": "乙班"
+    },
+    {
+      "global_id": 9,
+      "tape_uid": "reel-A-0713",
+      "seg_id": 5,
+      "action": "borrow",
+      "action_label": "借出",
+      "weight_id": 1009,
+      "weight_code": "W-1009",
+      "usage": 1200,
+      "party_from": "计量室",
+      "party_to": "甲班"
+    },
+    {
+      "global_id": 10,
+      "tape_uid": "reel-B-0713",
+      "seg_id": 5,
+      "action": "borrow",
+      "action_label": "借出",
+      "weight_id": 1010,
+      "weight_code": "W-1010",
+      "usage": 600,
+      "party_from": "计量室",
+      "party_to": "乙班"
+    },
+    {
+      "global_id": 11,
+      "tape_uid": "reel-A-0713",
+      "seg_id": 6,
+      "action": "return",
+      "action_label": "归还",
+      "weight_id": 1001,
+      "weight_code": "W-1001",
+      "usage": 200,
+      "party_from": "甲班",
+      "party_to": "计量室"
+    },
+    {
+      "global_id": 12,
+      "tape_uid": "reel-B-0713",
+      "seg_id": 6,
+      "action": "return",
+      "action_label": "归还",
+      "weight_id": 1002,
+      "weight_code": "W-1002",
+      "usage": 500,
+      "party_from": "乙班",
+      "party_to": "计量室"
+    },
+    {
+      "global_id": 13,
+      "tape_uid": "reel-A-0713",
+      "seg_id": 7,
+      "action": "return",
+      "action_label": "归还",
+      "weight_id": 1003,
+      "weight_code": "W-1003",
+      "usage": 1000,
+      "party_from": "甲班",
+      "party_to": "计量室"
+    },
+    {
+      "global_id": 14,
+      "tape_uid": "reel-B-0713",
+      "seg_id": 7,
+      "action": "return",
+      "action_label": "归还",
+      "weight_id": 1004,
+      "weight_code": "W-1004",
+      "usage": 250,
+      "party_from": "乙班",
+      "party_to": "计量室"
+    },
+    {
+      "global_id": 15,
+      "tape_uid": "reel-A-0713",
+      "seg_id": 8,
+      "action": "return",
+      "action_label": "归还",
+      "weight_id": 1005,
+      "weight_code": "W-1005",
+      "usage": 750,
+      "party_from": "甲班",
+      "party_to": "计量室"
+    },
+    {
+      "global_id": 16,
+      "tape_uid": "reel-B-0713",
+      "seg_id": 8,
+      "action": "return",
+      "action_label": "归还",
+      "weight_id": 1006,
+      "weight_code": "W-1006",
+      "usage": 1500,
+      "party_from": "乙班",
+      "party_to": "计量室"
+    },
+    {
+      "global_id": 17,
+      "tape_uid": "reel-A-0713",
+      "seg_id": 9,
+      "action": "return",
+      "action_label": "归还",
+      "weight_id": 1007,
+      "weight_code": "W-1007",
+      "usage": 300,
+      "party_from": "甲班",
+      "party_to": "计量室"
+    },
+    {
+      "global_id": 18,
+      "tape_uid": "reel-B-0713",
+      "seg_id": 9,
+      "action": "return",
+      "action_label": "归还",
+      "weight_id": 1008,
+      "weight_code": "W-1008",
+      "usage": 800,
+      "party_from": "乙班",
+      "party_to": "计量室"
+    },
+    {
+      "global_id": 19,
+      "tape_uid": "reel-A-0713",
+      "seg_id": 10,
+      "action": "revoke",
+      "action_label": "撤销",
+      "weight_id": 1009,
+      "weight_code": "W-1009",
+      "usage": 1200,
+      "party_from": "计量室",
+      "party_to": "甲班"
+    },
+    {
+      "global_id": 20,
+      "tape_uid": "reel-B-0713",
+      "seg_id": 10,
+      "action": "revoke",
+      "action_label": "撤销",
+      "weight_id": 1010,
+      "weight_code": "W-1010",
+      "usage": 600,
+      "party_from": "计量室",
+      "party_to": "乙班"
+    }
+  ]
+}

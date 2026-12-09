@@ -745,9 +745,280 @@ function bindEvents() {
   });
 }
 
+/* ------------------------------------------------------------------ custody */
+
+const custodyState = {
+  sid: null,
+  state: null,
+  tapes: [],
+  slip: null,
+  busy: false,
+  claimParty: null,
+  selectedVoucher: null,
+  lastCurve: null,
+};
+
+function actionBadge(action, label) {
+  const cls = { borrow: "act-borrow", return: "act-return", revoke: "act-revoke" }[action] || "act-bad";
+  return `<span class="act-badge ${cls}">${label || action}</span>`;
+}
+
+async function ensureCustodySession() {
+  if (custodyState.sid) return custodyState.sid;
+  const catalog = await getJSON("/api/custody");
+  custodyState.tapes = catalog.tapes || [];
+  custodyState.slip = catalog.slip || null;
+  const data = await postJSON("/api/custody/sessions",
+                              { generate: !custodyState.tapes.length });
+  custodyState.sid = data.sid;
+  custodyState.tapes = data.tapes || [];
+  custodyState.slip = data.slip || null;
+  custodyState.state = data.state;
+  return data.sid;
+}
+
+async function loadCustodyPanel() {
+  try {
+    const sid = await ensureCustodySession();
+    custodyState.state = await getJSON(`/api/custody/sessions/${sid}`);
+    renderCustody();
+    $("custodyMeta").textContent =
+      `两盘称重记录共用旧盘号 ${custodyState.tapes[0]?.custody?.tape_no || ""}，` +
+      "按盘身份分别归属 · 点击回放逐字节交错送入";
+  } catch (err) {
+    $("custodyTapes").innerHTML =
+      `<span class="reel-seg">无法建立交接会话：${err.message}</span>`;
+  }
+}
+
+async function custodyReplay(mode) {
+  if (custodyState.busy) return;
+  try {
+    const sid = await ensureCustodySession();
+    custodyState.busy = true;
+    $("custodyReplayBtn").disabled = true;
+    $("custodyHalvesBtn").disabled = true;
+    $("custodyMeta").textContent = mode === "halves" ? "后半段按盘错时到达…" : "两盘逐字节交错回放…";
+    const data = await postJSON(`/api/custody/sessions/${sid}/replay`, {
+      mode, step_bytes: 1,
+    });
+    custodyState.state = data.state;
+    custodyState.busy = false;
+    const t = data.replay.tapes;
+    const summary = Object.values(t)
+      .map((x) => `${x.tape_uid} ${x.status === "complete" ? "完整" : x.status} ${x.latency_ms != null ? x.latency_ms.toFixed(1) + " ms" : ""}`)
+      .join(" · ");
+    const slip = data.replay.slip_match;
+    $("custodyMeta").textContent =
+      `${summary} · 秤签核对 ${slip ? (slip.ok ? "一致" : "不一致") : "—"}`;
+    renderCustody();
+  } catch (err) {
+    addLogEntries([{ type: "error", message: `交接回放失败: ${err.message}` }]);
+    $("custodyMeta").textContent = `回放失败: ${err.message}`;
+  } finally {
+    custodyState.busy = false;
+    $("custodyReplayBtn").disabled = false;
+    $("custodyHalvesBtn").disabled = false;
+  }
+}
+
+function renderCustody() {
+  const s = custodyState.state;
+  if (!s) {
+    $("custodyTapes").innerHTML = `<span class="reel-seg">建立交接会话后可回放两盘称重记录。</span>`;
+    return;
+  }
+  const tapes = s.tapes || [];
+  $("custodyTapes").innerHTML = tapes.map((t) => {
+    const pct = t.segments ? (t.completed / t.segments) * 100 : 0;
+    const cls = t.finalized ? "reel-done" : (t.status === "running" && t.completed ? "reel-busy" : "");
+    const seals = s.return_seals[t.uid] || [];
+    return `
+      <div class="reel-card ${cls}">
+        <div class="reel-head">
+          <span class="reel-uid">${t.uid}</span>
+          <span class="reel-no reel-legacy">旧盘号 ${t.tape_no}</span>
+        </div>
+        <div class="reel-progress"><i style="width:${pct.toFixed(1)}%"></i></div>
+        <div class="reel-facts">
+          <span>${t.completed}/${t.segments} 段</span>
+          <span>${t.finalized ? "✓ 完整" : (t.errored ? "✗ 未完整" : "接收中")}</span>
+        </div>
+        <div class="reel-seals ${seals.length ? "has-seal" : ""}">
+          归还印 ${seals.length} 枚 · 凭证 ${t.vouchers} 张
+        </div>
+      </div>`;
+  }).join("") || `<span class="reel-seg">暂无称重记录。</span>`;
+
+  const st = s.settlement || {};
+  const slip = s.slip_match;
+  const stat = (k, v, cls = "") => `
+    <div class="custody-stat"><span class="k">${k}</span>
+    <span class="v ${cls}">${v}</span></div>`;
+  $("custodyStats").innerHTML =
+    stat("交接次数", st.handovers ?? "–") +
+    stat("撤销", st.revoke_count ?? "–", "warn") +
+    stat("结存用量", `${st.net_outstanding_usage ?? "–"} g`,
+         st.net_outstanding_usage === 0 ? "good" : "warn") +
+    stat("借出用量", `${st.borrowed_usage ?? "–"} g`) +
+    stat("归还用量", `${st.returned_usage ?? "–"} g`) +
+    stat("收回砝码", `${(st.by_weight || []).filter((e) => e.outstanding === 0).length}/${(st.by_weight || []).length}`);
+  $("custodySlip").innerHTML = slip
+    ? `<span class="${slip.ok ? "slip-ok" : "slip-bad"}">${slip.ok ? "✓ 与现场秤签一致" : "✗ 与现场秤签不一致"}</span>`
+    : "";
+
+  const parties = s.parties || [];
+  $("custodyClaim").innerHTML = `
+    <span class="claim-hint">交接双方各自领取完整凭证（两联）：</span>
+    ${parties.map((p) => `<button class="btn btn-mini" data-claim="${p}" type="button">${p} 领取</button>`).join("")}`;
+
+  const vouchers = s.vouchers || [];
+  $("voucherBody").innerHTML = vouchers.length
+    ? vouchers.map((v) => {
+        const pending = !v.complete ? " voucher-pending" : "";
+        const seal = v.stamp
+          ? `<span class="stamp-chip">${v.stamp.slice(0, 10)}</span>`
+          : `<span class="stamp-none">${v.action !== "borrow" ? "无有效印" : "—"}</span>`;
+        return `
+          <tr class="voucher-row${pending}" data-voucher="${v.voucher_id}">
+            <td class="col-vid vid-mono">${v.voucher_id}</td>
+            <td class="col-num num">${v.weight_code}</td>
+            <td class="col-act">${actionBadge(v.action, v.action_label)}</td>
+            <td class="col-num num">${v.usage}</td>
+            <td class="col-parties"><span class="card-sub">${v.party_from} → ${v.party_to}</span></td>
+            <td class="col-tape"><span class="vid-mono">${v.tape_uid}</span><br>
+              <span class="card-sub">段 #${v.seg_id} · 旧盘号 ${v.tape_no}</span></td>
+            <td class="col-stamp">${v.valid || v.complete ? seal : `<span class="stamp-none">未完整</span>`}</td>
+            <td class="col-act"><button class="tiny-btn" data-lookback="${v.voucher_id}" type="button"
+              ${v.verified ? "" : "disabled"}>点回核实</button></td>
+          </tr>`;
+      }).join("")
+    : `<tr><td colspan="8" style="text-align:center;color:var(--text-faint);padding:24px">
+       回放两盘称重记录后，交接凭证将在此列出</td></tr>`;
+}
+
+async function claimVouchers(party) {
+  try {
+    const sid = await ensureCustodySession();
+    const data = await postJSON(`/api/custody/sessions/${sid}/claim`, { party });
+    custodyState.claimParty = party;
+    addInfo(`已向「${party}」发放 ${data.count} 张完整凭证。`);
+    $("custodyMeta").textContent =
+      `${party} 领取 ${data.count} 张凭证 · ${data.vouchers.filter((v) => v.stamp).length} 枚归还印有效`;
+  } catch (err) {
+    addLogEntries([{ type: "error", message: `领取失败: ${err.message}` }]);
+  }
+}
+
+async function lookbackVoucher(voucherId) {
+  try {
+    const sid = await ensureCustodySession();
+    const data = await getJSON(`/api/custody/sessions/${sid}/${voucherId}/curve?limit=2400`);
+    custodyState.selectedVoucher = voucherId;
+    custodyState.lastCurve = data;
+    $("custodyCurve").classList.remove("hidden");
+    $("custodyCurveTitle").textContent = `凭证 ${voucherId} · 点回段 #${data.seg_id}`;
+    $("custodyCurveMeta").textContent =
+      `${data.weight_code} · ${data.action_label} · 用量 ${data.usage} g（秤读 ${data.settled_usage} g）· ` +
+      `偏移 ${data.frame_offset} · CRC ${(data.crc32 >>> 0).toString(16).padStart(8, "0")}`;
+    const verified = await getJSON(`/api/custody/sessions/${sid}/${voucherId}`);
+    const ok = verified.ledger_check && verified.ledger_check.ok &&
+               (!verified.file_check || verified.file_check.ok);
+    $("custodyCurveMeta").textContent += ok ? " · ✓ 编号/用量核实" : " · ✗ 核实失败";
+    drawCustodyCurve(data.curve || []);
+  } catch (err) {
+    addLogEntries([{ type: "error", message: `点回失败: ${err.message}` }]);
+  }
+}
+
+function drawCustodyCurve(pairs) {
+  const canvas = $("custodyCanvas");
+  const wrap = $("custodyCanvasWrap");
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(200, wrap.clientWidth);
+  const h = Math.max(180, wrap.clientHeight);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const empty = $("custodyCurveEmpty");
+  if (!pairs || !pairs.length) {
+    empty.classList.remove("hidden");
+    empty.textContent = "该称重段尚未登记完成，无法点回曲线。";
+    return;
+  }
+  empty.classList.add("hidden");
+  const data = custodyState.lastCurve;
+  const pad = { l: 64, r: 18, t: 16, b: 30 };
+  const iw = w - pad.l - pad.r;
+  const ih = h - pad.t - pad.b;
+  let xmin = pairs[0][0], xmax = pairs[pairs.length - 1][0];
+  let ymin = Infinity, ymax = -Infinity;
+  for (const [x, y] of pairs) { if (y < ymin) ymin = y; if (y > ymax) ymax = y; }
+  if (xmax <= xmin) xmax = xmin + 1;
+  if (ymax === ymin) { ymax += 1; ymin -= 1; }
+  const yPad = (ymax - ymin) * 0.08 || 1;
+  ymin -= yPad; ymax += yPad;
+  const X = (x) => pad.l + ((x - xmin) / (xmax - xmin)) * iw;
+  const Y = (y) => pad.t + (1 - (y - ymin) / (ymax - ymin)) * ih;
+  ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+  ctx.textBaseline = "middle";
+  const gridN = 4;
+  for (let i = 0; i <= gridN; i++) {
+    const yVal = ymin + ((ymax - ymin) * i) / gridN;
+    const py = Y(yVal);
+    ctx.strokeStyle = "rgba(148,163,184,0.14)";
+    ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(w - pad.r, py); ctx.stroke();
+    ctx.fillStyle = "#7d8fb0"; ctx.textAlign = "right";
+    ctx.fillText(formatTick(yVal), pad.l - 8, py);
+  }
+  ctx.fillStyle = "#93a4c4"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.fillText("称重采样点", pad.l + iw / 2, h - 12);
+  ctx.beginPath();
+  pairs.forEach(([x, y], i) => {
+    const px = X(x), py = Y(y);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.8;
+  ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 7; ctx.stroke(); ctx.shadowBlur = 0;
+  if (data && data.usage != null) {
+    ctx.strokeStyle = "rgba(52,211,153,0.6)"; ctx.setLineDash([6, 5]);
+    const py = Y(data.usage);
+    ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(w - pad.r, py); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#6ee7b7"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText(`用量 ${data.usage} g`, pad.l + 6, py - 3);
+  }
+}
+
+function bindCustodyEvents() {
+  $("custodyReplayBtn").addEventListener("click", () => custodyReplay("bytes"));
+  $("custodyHalvesBtn").addEventListener("click", () => custodyReplay("halves"));
+  $("custodyCurveClose").addEventListener("click", () => {
+    $("custodyCurve").classList.add("hidden");
+  });
+  $("custodyClaim").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-claim]");
+    if (btn) claimVouchers(btn.dataset.claim);
+  });
+  $("voucherBody").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-lookback]");
+    if (btn && !btn.disabled) lookbackVoucher(btn.dataset.lookback);
+  });
+  window.addEventListener("resize", () => {
+    if (custodyState.lastCurve && !$("custodyCurve").classList.contains("hidden")) {
+      drawCustodyCurve(custodyState.lastCurve.curve || []);
+    }
+  });
+}
+
 /* ------------------------------------------------------------------ boot */
 
 bindEvents();
+bindCustodyEvents();
+renderCustody();
+loadCustodyPanel();
 loadTapeListAndStart().catch((err) => {
   addLogEntries([{ type: "error", message: `初始化失败: ${err && err.message ? err.message : err}` }]);
   setModeHint("无法加载试带列表，请确认服务端 /api/tapes 可用。", "warn");

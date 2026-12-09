@@ -450,3 +450,99 @@ th.num { text-align: right; }
   .col-fmt, .col-curve { display: none; }
   .canvas-wrap { height: 300px; }
 }
+
+/* ---------- custody (检定砝码交接) ---------- */
+.custody-card { max-width: 1480px; margin: 14px auto 0; }
+.custody-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 16px 4px;
+}
+.custody-tapes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.custody-side { display: flex; flex-direction: column; gap: 10px; }
+
+.reel-card {
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: rgba(10, 19, 34, 0.6);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.reel-card.reel-done { border-color: rgba(52, 211, 153, 0.4); }
+.reel-card.reel-busy { border-color: rgba(245, 158, 11, 0.4); }
+.reel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.reel-uid { font-family: var(--mono); font-weight: 700; font-size: 13.5px; }
+.reel-no { font-size: 11px; color: var(--text-faint); font-family: var(--mono); }
+.reel-legacy { color: var(--amber); }
+.reel-progress {
+  height: 7px; border-radius: 999px; background: #0a1322;
+  border: 1px solid var(--border-soft); overflow: hidden;
+}
+.reel-progress > i {
+  display: block; height: 100%;
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+  transition: width .12s linear;
+}
+.reel-card.reel-done .reel-progress > i { background: linear-gradient(90deg, #10b981, #34d399); }
+.reel-facts { font-size: 11px; color: var(--text-dim); font-family: var(--mono);
+  display: flex; justify-content: space-between; gap: 8px; }
+.reel-seg { font-size: 11px; color: var(--text-faint); }
+.reel-seals { font-size: 11px; color: var(--text-faint); }
+.reel-seals.has-seal { color: var(--green); }
+
+.custody-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+}
+.custody-stat {
+  border: 1px solid var(--border-soft); border-radius: 9px;
+  padding: 8px 10px; background: rgba(10, 19, 34, 0.5);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.custody-stat .k { font-size: 10.5px; color: var(--text-faint); }
+.custody-stat .v { font-family: var(--mono); font-size: 17px; font-weight: 700; }
+.custody-stat .v.good { color: var(--green); }
+.custody-stat .v.warn { color: var(--amber); }
+
+.custody-claim { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.custody-claim .claim-hint { font-size: 11.5px; color: var(--text-faint); width: 100%; }
+.slip-ok { color: var(--green); font-family: var(--mono); font-size: 12px; }
+.slip-bad { color: var(--red); font-family: var(--mono); font-size: 12px; }
+
+.custody-vouchers { max-height: 420px; margin-top: 6px; }
+.card-head.custody-subhead { border-top: 1px solid var(--border-soft); }
+.col-vid { width: 118px; }
+.col-act { width: 74px; }
+.col-parties { width: 150px; }
+.col-tape { width: 150px; }
+.col-stamp { width: 120px; }
+.vid-mono { font-family: var(--mono); font-size: 12px; }
+.act-badge { display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; }
+.act-borrow { color: #7dd3fc; background: rgba(56, 189, 248, 0.12); }
+.act-return { color: #6ee7b7; background: rgba(52, 211, 153, 0.12); }
+.act-revoke { color: #fca5a5; background: rgba(248, 113, 113, 0.12); }
+.stamp-chip { font-family: var(--mono); font-size: 10.5px; color: var(--green); }
+.stamp-none { font-size: 11px; color: var(--text-faint); }
+.voucher-pending .num, .voucher-pending .act-badge { opacity: .55; }
+.tiny-btn { padding: 3px 8px; font-size: 11px; border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, .4); background: rgba(56,189,248,.1);
+  color: #7dd3fc; cursor: pointer; font-weight: 600; }
+.tiny-btn:hover { background: rgba(56,189,248,.2); }
+.tiny-btn:disabled { opacity: .4; cursor: not-allowed; }
+.verify-ok { color: var(--green); font-size: 11px; }
+.verify-bad { color: var(--red); font-size: 11px; }
+
+.custody-curve { border-top: 1px solid var(--border-soft); }
+.custody-curve.hidden { display: none; }
+.custody-curve .canvas-wrap { height: 320px; }
+
+@media (max-width: 1180px) {
+  .custody-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .custody-tapes { grid-template-columns: 1fr; }
+  .col-stamp { display: none; }
+}
